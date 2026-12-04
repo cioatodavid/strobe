@@ -399,7 +399,7 @@ fn round_volume(v: f64) -> f64 {
     (rounded * 1000.0).round() / 1000.0
 }
 
-/// Groups per-frame assets into clips the way `calculateAssetPositions` does (Remotion 4.0.539):
+/// Groups per-frame assets into clips the way `calculateAssetPositions` does (Remotion 4.0.548):
 /// an id present on consecutive frames is one clip. The delay is `startInVideo / fps` rounded to
 /// a whole millisecond (`adelay=<ms>`), not to a sample, as every installed Remotion version does
 /// for `<Audio>`. `resolve` maps an asset URL to a file.

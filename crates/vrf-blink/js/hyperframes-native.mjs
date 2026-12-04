@@ -4,9 +4,8 @@ import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { extname, join } from 'node:path';
 
-const MARK = 'async function extractVideoFramesRangeUnredacted(videoPath, videoId, startTime, duration, options, signal, config, outputDirOverride) {';
-const HOOK = `${MARK}
-  const native = await globalThis.__vrfNative?.(videoPath, startTime, duration, options, outputDirOverride ?? join12(options.outputDir, videoId), videoId, { extractMediaMetadata, extractionFrameCountForDuration, resolvePlayableVideoDuration, resolveFrameFormat, isHdrColorSpace, toFps, fpsToNumber, FRAME_FILENAME_PREFIX });
+const MARK = /async function extractVideoFramesRangeUnredacted\([^)]*\) \{\n[\s\S]*?\n  const videoOutputDir = [^;\n]+;\n/;
+const HOOK = `  const native = await globalThis.__vrfNative?.(videoPath, startTime, duration, options, videoOutputDir, videoId, { extractMediaMetadata, extractionFrameCountForDuration, resolvePlayableVideoDuration, resolveFrameFormat, isHdrColorSpace, toFps, fpsToNumber, FRAME_FILENAME_PREFIX });
   if (native) return native;
 `;
 
@@ -60,8 +59,10 @@ export const installNative = ({ chunk, extract, enabled, registry }) => {
       const result = nextLoad(url, context);
       if (!url.endsWith(`/${chunk}`)) return result;
       const text = String(result.source);
-      if (!text.includes(MARK)) throw new Error(`${chunk} no longer contains the video extractor; HyperFrames 0.8.216 is the supported version`);
-      return { ...result, source: text.replace(MARK, HOOK) };
+      const found = MARK.exec(text);
+      if (!found) throw new Error(`${chunk} no longer contains the video extractor; HyperFrames 0.10.15 is the supported version`);
+      const at = found.index + found[0].length;
+      return { ...result, source: text.slice(0, at) + HOOK + text.slice(at) };
     },
   });
 

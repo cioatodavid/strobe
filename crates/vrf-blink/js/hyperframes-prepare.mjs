@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { pathToFileURL } from 'node:url';
+import { registerHooks } from 'node:module';
 import { installNative } from './hyperframes-native.mjs';
 
 const [hyperframesDir, projectDir, outDir, fpsArgument, nativeArgument = '{}'] = process.argv.slice(2);
@@ -18,7 +19,7 @@ const chunks = readdirSync(dist)
   .map((name) => ({ name, text: readFileSync(join(dist, name), 'utf8') }));
 const chunkWith = (marker) => {
   const chunk = chunks.find(({ text }) => text.includes(marker));
-  if (!chunk) throw new Error(`${hyperframesDir} has no chunk containing ${JSON.stringify(marker)}; HyperFrames 0.8.216 is the supported version`);
+  if (!chunk) throw new Error(`${hyperframesDir} has no chunk containing ${JSON.stringify(marker)}; HyperFrames 0.10.15 is the supported version`);
   return chunk;
 };
 const load = (chunk) => import(pathToFileURL(join(dist, chunk.name)).href);
@@ -33,12 +34,19 @@ const native = installNative({
   registry: join(cacheRoot, 'vrf-native'),
 });
 const planChunk = chunkWith('async function plan(projectDir, config, planDir');
+registerHooks({
+  load(url, context, nextLoad) {
+    const result = nextLoad(url, context);
+    if (!url.endsWith(`/${planChunk.name}`)) return result;
+    return { ...result, source: `${result.source}\nexport { plan as __vrfPlan };\n` };
+  },
+});
 const engineChunk = chunkWith('function createFrameLookupTable(');
 const audioChunk = chunkWith('function parseAudioElements(');
 const stubChunk = chunkWith('var HF_EARLY_STUB_IIFE = ');
 
-const { plan } = await load(planChunk);
-const { createFrameLookupTable } = await load(engineChunk);
+const { __vrfPlan: plan } = await load(planChunk);
+const { createFrameLookupTable, mediaIdPathSegment } = await load(engineChunk);
 const { parseAudioElements } = await load(audioChunk);
 
 const stubStart = stubChunk.text.indexOf('var HF_EARLY_STUB_IIFE = ') + 'var HF_EARLY_STUB_IIFE = '.length;
@@ -67,7 +75,7 @@ const pad = (n) => String(n).padStart(5, '0');
 for (const entry of extracted) {
   const extension = entry.framePattern.split('.').pop();
   entry.framePaths = new Map(
-    Array.from({ length: entry.totalFrames }, (_, index) => [index, `${entry.videoId}/frame_${pad(index + 1)}.${extension}`]),
+    Array.from({ length: entry.totalFrames }, (_, index) => [index, `${mediaIdPathSegment(entry.videoId)}/frame_${pad(index + 1)}.${extension}`]),
   );
 }
 const table = extracted.length > 0 ? createFrameLookupTable(videos, extracted, fps) : null;

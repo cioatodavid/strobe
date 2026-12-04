@@ -15,6 +15,7 @@ export const PROJECTS = {
   '4.0.60': 'transitions-video',
   '4.0.169': '4-0-trailer',
   '4.0.240': 'github-unwrapped',
+  '4.0.548': '../synth-remotion',
 };
 export const VERSIONS = Object.keys(PROJECTS);
 

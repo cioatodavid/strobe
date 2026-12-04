@@ -288,6 +288,18 @@
     return nativeRevokeObjectURL(url);
   };
 
+  const taggedBuffers = new WeakMap();
+  const NativeBlob = globalThis.Blob;
+  globalThis.Blob = new Proxy(NativeBlob, {
+    construct(target, args, newTarget) {
+      const blob = Reflect.construct(target, args, newTarget === globalThis.Blob ? target : newTarget);
+      const parts = args[0];
+      const tag = parts?.length === 1 ? taggedBuffers.get(parts[0]) : undefined;
+      if (tag) tagged.set(blob, tag);
+      return blob;
+    },
+  });
+
   const pool = [];
   let shown = [];
 
@@ -296,11 +308,17 @@
     if (!clip) return null;
     const k = chooseFrame(clip.pts, time * clip.timescale);
     const [picture, bytes] = await Promise.all([frame(clip, k), placeholder()]);
-    const response = new Response(null, { status: 200 });
+    const tag = { clip, k, picture };
+    const response = new Response(bytes, { status: 200, headers: { 'content-type': 'image/png' } });
     response.blob = async () => {
-      const blob = new Blob([bytes], { type: 'image/png' });
-      tagged.set(blob, { clip, k, picture });
+      const blob = new NativeBlob([bytes], { type: 'image/png' });
+      tagged.set(blob, tag);
       return blob;
+    };
+    response.arrayBuffer = async () => {
+      const buffer = bytes.slice(0);
+      taggedBuffers.set(buffer, tag);
+      return buffer;
     };
     return response;
   };

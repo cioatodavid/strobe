@@ -275,7 +275,7 @@ fn remotion_tone_in_a_sequence_matches_ref_on_4_0_60() {
 
 #[test]
 fn remotion_tone_in_a_sequence_matches_ref_on_4_0_539() {
-    remotion_tone_matches_ref("4.0.539", bench_dir().join("engines/node_modules"));
+    remotion_tone_matches_ref("4.0.548", bench_dir().join("engines/node_modules"));
 }
 
 fn hyperframes_dir() -> PathBuf {

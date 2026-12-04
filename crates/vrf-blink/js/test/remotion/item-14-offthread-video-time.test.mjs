@@ -12,6 +12,8 @@ const interpolate = (x, input, output) => {
   return x < i1 ? o0 + ((x - i0) * (o1 - o0)) / (i1 - i0) : o1 + ((x - i1) * (o2 - o1)) / (i2 - i1);
 };
 
+const PAGE_CLAMPS = new Set(['4.0.548']);
+
 const pageTime = (frame, start, playbackRate) => interpolate(frame, [-1, start, start + 1], [-1, start, start + playbackRate]) / FPS;
 
 describe('item_14_offthread_video_time', () => {
@@ -86,13 +88,13 @@ describe('item_14_offthread_video_time', () => {
         ]);
       });
 
-      test('a negative frame requests a negative time: clamping to 0 is the proxy job', async () => {
+      test('a negative frame requests a negative time unless the page clamps it; the proxy clamps either way', async () => {
         requests.length = 0;
         const run = await launch(bundleFixture(version, 'offthread'), { width: 64, height: 64, config: { proxyPort: stub.port }, init: { compositionId: 'Frozen' } });
         await run.close();
         assert.equal(requests.length, 1);
-        assert.ok(Math.abs(requests[0].time - pageTime(-3, 0, 1)) < 1e-9);
-        assert.ok(requests[0].time < 0);
+        const expected = PAGE_CLAMPS.has(version) ? 0 : pageTime(-3, 0, 1);
+        assert.ok(Math.abs(requests[0].time - expected) < 1e-9);
         assert.equal(Math.max(0, requests[0].time), 0);
       });
 

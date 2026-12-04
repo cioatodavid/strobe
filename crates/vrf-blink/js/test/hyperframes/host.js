@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -17,7 +18,22 @@ export const gsapPath = join(hfDist, 'vendor/npm/gsap@3.15.0/dist/gsap.min.js');
 export const corpusDir = join(benchDir, 'corpus/external/hyperframes-launches');
 export const refsDir = join(benchDir, 'refs');
 
-const producerChunk = readFileSync(join(hfDist, 'chunk-CX4TSC7T.js'), 'utf8');
+export const chunkWith = (marker) => {
+  const name = readdirSync(hfDist).find(
+    (file) => file.startsWith('chunk-') && file.endsWith('.js') && readFileSync(join(hfDist, file), 'utf8').includes(marker),
+  );
+  if (!name) throw new Error(`${hfDist} has no chunk containing ${JSON.stringify(marker)}`);
+  return name;
+};
+const planChunk = chunkWith('async function plan(projectDir, config, planDir');
+registerHooks({
+  load(url, context, nextLoad) {
+    const result = nextLoad(url, context);
+    if (!url.endsWith(`/${planChunk}`)) return result;
+    return { ...result, source: `${result.source}\nexport { plan as __vrfPlan };\n` };
+  },
+});
+const producerChunk = readFileSync(join(hfDist, chunkWith('var HF_EARLY_STUB_IIFE = ')), 'utf8');
 const earlyStubStart = producerChunk.indexOf('var HF_EARLY_STUB_IIFE = ') + 'var HF_EARLY_STUB_IIFE = '.length;
 const earlyStubEnd = producerChunk.indexOf(';\nfunction getHfEarlyStub', earlyStubStart);
 export const earlyStubSource = runInNewContext(producerChunk.slice(earlyStubStart, earlyStubEnd));
@@ -103,8 +119,8 @@ export const composition = ({ width = 320, height = 180, duration = 1, fps = 10,
 <script>${script}</script></body></html>`;
 
 export async function compileProject(projectDir, fps) {
-  const { plan } = await import(pathToFileURL(join(hfDist, 'chunk-CX4TSC7T.js')).href);
-  const planDir = mkdtempSync(join(tmpdir(), 'vrf-hf-plan-'));
+  const { __vrfPlan: plan } = await import(pathToFileURL(join(hfDist, planChunk)).href);
+  const planDir = join(mkdtempSync(join(tmpdir(), 'vrf-hf-plan-')), 'plan');
   const log = console.log;
   console.log = () => {};
   try {

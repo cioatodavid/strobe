@@ -112,6 +112,9 @@ globalThis.process.env.NODE_ENV = 'production';
       channel.port2.postMessage(0);
     });
 
+  const nativePostTask = globalThis.scheduler?.postTask?.bind(globalThis.scheduler);
+  const idle = () => (nativePostTask ? nativePostTask(() => {}, { priority: 'background' }) : macrotask().then(macrotask));
+
   const openHandles = () =>
     Object.values(window.remotion_delayRenderTimeouts ?? {})
       .map(({ label }, i) => (label === null ? `${i + 1}. (no label)` : `"${i + 1}. ${label}"`))
@@ -150,7 +153,7 @@ globalThis.process.env.NODE_ENV = 'production';
         if (cancelledError !== undefined) return done(reject, new Error(cancelledError));
         if (renderReady !== true || settling) return;
         settling = true;
-        await macrotask();
+        await idle();
         settling = false;
         if (renderReady === true && cancelledError === undefined && !pageErrors.length) done(resolve);
         else check();

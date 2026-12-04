@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { launch } from './cdp.js';
-import { compileProject, corpusDir, pageScripts, refsDir, serve } from './host.js';
+import { chunkWith, compileProject, corpusDir, pageScripts, refsDir, serve } from './host.js';
 import { benchDir } from './cdp.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -19,7 +19,7 @@ const fps = Number(field('fps'));
 const totalFrames = Number(field('frames'));
 
 const hfDist = join(benchDir, 'engines/node_modules/hyperframes/dist');
-const engine = await import(pathToFileURL(join(hfDist, 'chunk-VZENYSX7.js')).href);
+const engine = await import(pathToFileURL(join(hfDist, chunkWith('function createFrameLookupTable('))).href);
 
 const { compiledDir, videos } = await compileProject(source, fps);
 const videoDir = join(compiledDir, '__hyperframes_video_frames');

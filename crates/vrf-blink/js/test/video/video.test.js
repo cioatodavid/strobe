@@ -147,6 +147,21 @@ test('a requested frame stays resolvable until it has been presented, even if it
   });
 });
 
+test('a frame read as an ArrayBuffer into a new Blob, as Remotion 4.0.548 does, is still presented', async () => {
+  await withVideoPage(async (images) => {
+    const video = globalThis.__vrf.video;
+    const res = await video.request('clip-f.mp4', 2);
+    const blob = new Blob([await res.arrayBuffer()], { type: res.headers.get('Content-Type') ?? '' });
+    assert.equal(blob.type, 'image/png');
+    assert.ok(blob.size > 0);
+    assert.ok(blob instanceof Blob);
+    const url = URL.createObjectURL(blob);
+    assert.equal(video.sources.has(url), true);
+    showImage(images, url);
+    assert.equal(video.present(), 1);
+  });
+});
+
 test('revoking the URL of a frame that was presented and left the page forgets it', async () => {
   await withVideoPage(async (images) => {
     const video = globalThis.__vrf.video;

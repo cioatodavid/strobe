@@ -2,7 +2,7 @@ import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { VERSIONS, bundleFixture, launch } from './harness.mjs';
 
-const SITE_VERSION = { '4.0.60': '10', '4.0.169': '11', '4.0.240': '11' };
+const SITE_VERSION = { '4.0.60': '10', '4.0.169': '11', '4.0.240': '11', '4.0.548': '12' };
 
 describe('item_09_entry_contract', () => {
   for (const version of VERSIONS) {

@@ -148,8 +148,8 @@ pub fn headless_shell() -> PathBuf {
     dir.join(format!("{platform}-{HEADLESS_SHELL}")).join(leaf)
 }
 
-pub const HYPERFRAMES: &str = "0.8.216";
+pub const HYPERFRAMES: &str = "0.10.15";
 
-pub const REMOTION: &str = "4.0.539";
+pub const REMOTION: &str = "4.0.548";
 
 pub const HEADLESS_SHELL: &str = "156.0.8078.73";
